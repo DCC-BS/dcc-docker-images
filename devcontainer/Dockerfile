@@ -33,18 +33,32 @@ RUN curl -fsSL "https://download.docker.com/linux/static/stable/x86_64/docker-27
     && chmod +x /usr/local/lib/docker/cli-plugins/docker-compose \
     && docker --version && docker compose version
 
+# chezmoi, pinned + checksum-verified: applies each user's personal dotfiles
+# (shell, editor, agent settings, secrets from their secret store) when
+# DOTFILES_REPO is set — see setup-dotfiles.sh. Baked so the first apply
+# needs no tool download before the dotfiles can install their own tools.
+ARG CHEZMOI_VERSION=2.74.2
+ARG CHEZMOI_SHA256=5554b112f18c8f1b9194385950922ee3303703a977f3752d4637d3138516ae05
+RUN curl -fsSL "https://github.com/twpayne/chezmoi/releases/download/v${CHEZMOI_VERSION}/chezmoi-linux-amd64" \
+        -o /usr/local/bin/chezmoi \
+    && echo "${CHEZMOI_SHA256}  /usr/local/bin/chezmoi" | sha256sum -c - \
+    && chmod +x /usr/local/bin/chezmoi \
+    && chezmoi --version
+
+# pass-cli (if a user's dotfiles install it) has no keyring in a container:
+# keep its session key on disk, next to the session (mount a volume at
+# /root/.local/share/proton-pass-cli to keep the login across rebuilds).
+ENV PROTON_PASS_KEY_PROVIDER=fs
+
 # zsh as login shell for root (the remoteUser declared in each app's
 # devcontainer.json). The base image ships oh-my-zsh at /root/.oh-my-zsh; its
 # `mise` plugin runs `eval "$(mise activate zsh)"` for interactive shells.
+# A user's dotfiles may replace this .zshrc.
 RUN usermod -s /usr/bin/zsh root
 COPY zshrc /root/.zshrc
 
 # Non-interactive shells (`devpod ssh <ws> -- cmd`) never read .zshrc, so put
-# mise on their PATH too and give them a usable HOME. The agent sync hook runs
-# on every shell start: DevPod's dotfiles linking re-applies overrides from
-# the user's dotfiles after each `up`, and the staged copy in /mnt/agent-state
-# must win (see sync-agent.sh and the adopting repo's host-sync.sh).
-COPY sync-agent.sh /usr/local/bin/sync-agent
+# mise on their PATH too and give them a usable HOME.
+COPY setup-dotfiles.sh /usr/local/bin/setup-dotfiles
 COPY setup-workspace.sh /usr/local/bin/setup-workspace
-RUN printf 'export HOME="${HOME:-/root}"\nexport PATH="/usr/local/bin:/root/.local/share/mise/shims:$PATH"\n' > /etc/zsh/zshenv \
-    && printf 'test -d /mnt/agent-state && /usr/local/bin/sync-agent >/dev/null 2>&1 || true\n' >> /etc/zsh/zshenv
+RUN printf 'export HOME="${HOME:-/root}"\nexport PATH="/usr/local/bin:/root/.local/share/mise/shims:$PATH"\n' > /etc/zsh/zshenv
