@@ -58,6 +58,11 @@ export DOTFILES_REPO=https://github.com/<you>/<dotfiles>.git   # DOTFILES_BRANCH
 the first start, `chezmoi update` on later starts. Unset: nothing happens.
 chezmoi errors are reported but never fail the container start.
 
+If the container keeps parts of your home in docker volumes (e.g.
+`~/.claude`, `~/.config/gh`), put `safe = false` in your dotfiles'
+`.chezmoi.toml.tmpl`. Otherwise chezmoi's "temp file + rename" writes fail
+with `invalid cross-device link`.
+
 **Secrets** are rendered by chezmoi templates from a secret store, never
 committed and never copied from the host. Example with Proton Pass: one item
 whose custom fields become environment variables

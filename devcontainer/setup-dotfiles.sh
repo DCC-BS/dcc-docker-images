@@ -10,7 +10,8 @@
 #   DOTFILES_BRANCH  optional branch.
 #
 # First run: `chezmoi init --apply`. Later runs: `chezmoi update` (pull +
-# apply), so dotfile changes reach existing containers on the next start.
+# apply, regenerating the chezmoi config), so dotfile changes reach existing
+# containers on the next start.
 # Never fails the container start: errors are reported and skipped.
 set -uo pipefail
 
@@ -25,7 +26,9 @@ source_dir=$(chezmoi source-path 2>/dev/null || echo "$HOME/.local/share/chezmoi
 
 if [[ -d $source_dir/.git ]]; then
     echo "setup-dotfiles: updating $source_dir"
-    chezmoi update --force --no-tty
+    # --init: also regenerate the config from the dotfiles' .chezmoi.toml.tmpl,
+    # so changes to it reach existing containers.
+    chezmoi update --init --force --no-tty
 else
     echo "setup-dotfiles: chezmoi init $repo"
     chezmoi init --apply --force --no-tty ${DOTFILES_BRANCH:+--branch "$DOTFILES_BRANCH"} "$repo"
