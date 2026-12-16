@@ -24,9 +24,3 @@ mise bootstrap packages apply --update --yes
 mkdir -p ~/.ssh && chmod 700 ~/.ssh
 ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts
 chmod 600 ~/.ssh/known_hosts
-
-# 5. Personal coding-agent state (opt-in staging, see the adopting repo's
-#    .devcontainer/scripts/host-sync.sh). postStartCommand and /etc/zsh/zshenv
-#    re-run the sync later; DevPod's dotfiles step re-links user dotfiles after
-#    postCreate, so the staged copy must be re-applied after that.
-bash /usr/local/bin/sync-agent
