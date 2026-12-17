@@ -13,6 +13,15 @@ RUN apt-get update \
     && apt-get -y install --no-install-recommends libatomic1 \
     && rm -rf /var/lib/apt/lists/*
 
+# openssh-server for SSH access over `docker exec` (sshd -i, no daemon, no
+# port): editors and terminals on the host connect with a ProxyCommand. The
+# adopting repo sets up keys and config on start. Host keys are NOT baked in
+# (every container would share them): generate them with `ssh-keygen -A`.
+RUN apt-get update \
+    && apt-get -y install --no-install-recommends openssh-server \
+    && rm -f /etc/ssh/ssh_host_* \
+    && rm -rf /var/lib/apt/lists/*
+
 # mise system-wide so every user and every shell (interactive or not) finds it.
 RUN curl -fsSL https://mise.run | MISE_INSTALL_PATH=/usr/local/bin/mise sh -
 

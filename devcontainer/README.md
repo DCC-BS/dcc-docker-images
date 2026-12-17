@@ -32,6 +32,10 @@ devcontainer/
 - chezmoi (pinned, checksum-verified) and `/usr/local/bin/setup-dotfiles`:
   applies the user's personal dotfiles when `DOTFILES_REPO` is set (see
   below); `PROTON_PASS_KEY_PROVIDER=fs` for dotfiles that use pass-cli
+- `openssh-server`, without host keys and without a running daemon: for
+  SSH over `docker exec` (`sshd -i` as the client's ProxyCommand). The
+  adopting repo generates host keys (`ssh-keygen -A`) and sets up
+  authorized keys on start.
 - Docker CLI + compose plugin (pinned): used against a host podman/docker
   socket mounted at `/var/run/docker.sock` by repos that need it (sibling
   containers; no daemon inside this image)
