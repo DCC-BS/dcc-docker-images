@@ -1,0 +1,80 @@
+#!/bin/bash
+# Write a CycloneDX list of the Hugging Face models an image bakes in.
+#
+# Usage:
+#   models-sbom OUT.cdx.json REPO@COMMIT=DIR [REPO@COMMIT=DIR ...]
+#
+# Each model is a Hugging Face repository downloaded at a full commit hash into
+# DIR. The list names the repository and commit (pkg:huggingface purl) and the
+# SHA-256 of each file in DIR that the commit holds. Files the commit does not
+# hold (for example keys derived at build time) are left out. SBOM tools that
+# read SBOM files inside an image (syft, used by BuildKit's `sbom: true`) then
+# list these models too. Needs curl, jq and sha256sum, and network access to
+# huggingface.co. The form is the one `docling-tools models download` writes
+# (docling-project/docling#5489).
+set -euo pipefail
+
+die() {
+    echo "models-sbom: $*" >&2
+    exit 1
+}
+
+[ "$#" -ge 2 ] || die "usage: models-sbom OUT.cdx.json REPO@COMMIT=DIR [REPO@COMMIT=DIR ...]"
+OUT="$1"
+shift
+
+# Models are processed in sorted order so the output does not depend on argument order.
+components=()
+while IFS= read -r arg; do
+    spec="${arg%%=*}"
+    dir="${arg#*=}"
+    repo="${spec%%@*}"
+    commit="${spec#*@}"
+
+    [[ "$arg" == *=* && "$spec" == *@* ]] ||
+        die "'$arg': expected REPO@COMMIT=DIR with a full 40-character commit hash"
+    [[ "$repo" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$ ]] ||
+        die "'$arg': '$repo' is not a Hugging Face repository (owner/name)"
+    [[ "$commit" =~ ^[0-9a-f]{40}$ ]] ||
+        die "'$arg': expected a full 40-character commit hash, not a moving revision"
+    [ -d "$dir" ] || die "'$arg': $dir is not a directory"
+
+    # Files of the commit that are present in DIR, with their SHA-256.
+    files="$(curl -fsSL --retry 3 --max-time 60 \
+        "https://huggingface.co/api/models/${repo}/revision/${commit}" |
+        jq -r '.siblings[].rfilename' | LC_ALL=C sort)" ||
+        die "$repo@$commit: could not list the commit's files"
+
+    hashes=""
+    while IFS= read -r name; do
+        [ -n "$name" ] && [ -f "$dir/$name" ] || continue
+        sum="$(sha256sum "$dir/$name")"
+        hashes+="${name}"$'\t'"${sum%% *}"$'\n'
+    done <<<"$files"
+    [ -n "$hashes" ] || die "$repo@$commit: none of the commit's files are in $dir"
+
+    components+=("$(jq -n --arg repo "$repo" --arg commit "$commit" --arg hashes "$hashes" '
+        "pkg:huggingface/\($repo)@\($commit)" as $purl
+        | {
+            type: "machine-learning-model",
+            "bom-ref": $purl,
+            name: $repo,
+            version: $commit,
+            purl: $purl,
+            externalReferences: [
+                {type: "distribution", url: "https://huggingface.co/\($repo)/tree/\($commit)"}
+            ],
+            components: [
+                $hashes | split("\n")[] | select(length > 0) | split("\t")
+                | {type: "file", name: .[0], hashes: [{alg: "SHA-256", content: .[1]}]}
+            ]
+        }')")
+done < <(printf '%s\n' "$@" | LC_ALL=C sort)
+
+printf '%s\n' "${components[@]}" | jq -s '{
+    bomFormat: "CycloneDX",
+    specVersion: "1.6",
+    version: 1,
+    metadata: {tools: {components: [{type: "application", name: "dcc-docker-images models-sbom"}]}},
+    components: .
+}' >"$OUT"

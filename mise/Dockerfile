@@ -1,7 +1,7 @@
 FROM debian:13-slim
 
 RUN apt-get update \
-    && apt-get -y --no-install-recommends install sudo curl git ca-certificates build-essential \
+    && apt-get -y --no-install-recommends install sudo curl git jq ca-certificates build-essential \
     && rm -rf /var/lib/apt/lists/*
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -19,3 +19,10 @@ RUN curl https://mise.run | sh
 # Used by the fastapi/nuxt templates so the assembly logic lives in one place.
 COPY assemble-runtime /usr/local/bin/assemble-runtime
 RUN chmod +x /usr/local/bin/assemble-runtime
+
+# Shared model-SBOM helper: lists the Hugging Face models an image bakes in as a
+# CycloneDX file (bash + curl + jq, no language runtime needed). See the README.
+# SBOM tools that read SBOM files inside an image (syft, BuildKit's
+# `sbom: true`) then list the models too.
+COPY models-sbom /usr/local/bin/models-sbom
+RUN chmod +x /usr/local/bin/models-sbom
