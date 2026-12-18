@@ -6,12 +6,14 @@ carries everything common across DCC-BS app images. Build once, share.
 ## What it includes
 
 - Debian 13 slim base
-- apt packages: `sudo`, `curl`, `git`, `ca-certificates`, `build-essential`
+- apt packages: `sudo`, `curl`, `git`, `jq`, `ca-certificates`, `build-essential`
 - mise installed to `/mise/bin/mise`, with data/config/cache/state dirs under
   `/mise` and shims on `PATH`
 - `/usr/local/bin/assemble-runtime` — a shared script that strips the
   mise-managed python/node + varlock into a minimal `/runtime`, dropping
   headers, Tcl/Tk, terminfo, npm/corepack, man pages, and pip/idle launchers.
+- `/usr/local/bin/models-sbom` — lists the Hugging Face models an image bakes
+  in as a CycloneDX file (see the [top-level README](../README.md#model-sbom)).
 
 ## Environment
 
