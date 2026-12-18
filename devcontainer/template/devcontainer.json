@@ -39,7 +39,9 @@
         // Personal chezmoi dotfiles, opt-in per user: set DOTFILES_REPO (and
         // optionally DOTFILES_BRANCH) in your host environment. Empty = none.
         "DOTFILES_REPO": "${localEnv:DOTFILES_REPO}",
-        "DOTFILES_BRANCH": "${localEnv:DOTFILES_BRANCH}"
+        "DOTFILES_BRANCH": "${localEnv:DOTFILES_BRANCH}",
+        // Workspace path inside the container, for the image's `ws` command.
+        "DEVCONTAINER_WORKSPACE": "${containerWorkspaceFolder}"
     },
     // REPO-SPECIFIC — ports the app serves
     "forwardPorts": [3000],

@@ -1,0 +1,3 @@
+#compdef ws
+# Completion for `ws` (see /etc/zsh/ws.zsh): project folders in the workspace.
+[[ -n ${DEVCONTAINER_WORKSPACE:-} ]] && _files -W "$DEVCONTAINER_WORKSPACE" -/

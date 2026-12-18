@@ -66,6 +66,13 @@ ENV PROTON_PASS_KEY_PROVIDER=fs
 RUN usermod -s /usr/bin/zsh root
 COPY zshrc /root/.zshrc
 
+# `ws`: cd into the workspace or a project in it (Tab completes), for every
+# user's zsh (also with their own dotfiles' .zshrc). _ws goes to a fpath dir
+# that zsh searches by default, so compinit picks it up.
+COPY ws.zsh /etc/zsh/ws.zsh
+COPY _ws /usr/local/share/zsh/site-functions/_ws
+RUN printf '\n# DCC dev container: ws command\nsource /etc/zsh/ws.zsh\n' >> /etc/zsh/zshrc
+
 # Non-interactive shells (`devpod ssh <ws> -- cmd`) never read .zshrc, so put
 # mise on their PATH too and give them a usable HOME.
 COPY setup-dotfiles.sh /usr/local/bin/setup-dotfiles
