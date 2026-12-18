@@ -15,6 +15,7 @@ devcontainer/
 ├── setup-dotfiles.sh     # baked to /usr/local/bin/setup-dotfiles
 ├── setup-workspace.sh    # baked to /usr/local/bin/setup-workspace
 ├── zshrc                 # baked to /root/.zshrc
+├── ws.zsh, _ws           # `ws` command + completion (/etc/zsh, zsh site-functions)
 ├── template/devcontainer.json  # copy into <repo>/.devcontainer/, fill REPO-SPECIFIC fields
 └── README.md
 ```
@@ -27,6 +28,9 @@ devcontainer/
   installs them from its own `mise.toml` at create time
 - zsh as root's login shell, oh-my-zsh (shipped by the base image) with the
   `mise` plugin, fish-style completion menu
+- `ws` (zsh): `ws` jumps to the workspace root, `ws <project>` into a
+  project (Tab completes), `~ws/…` works in any path. Needs
+  `DEVCONTAINER_WORKSPACE`, set by the adopting devcontainer.json.
 - `/etc/zsh/zshenv`: mise shims on `PATH` + `HOME` fallback for
   non-interactive shells (`devpod ssh <ws> -- cmd`)
 - chezmoi (pinned, checksum-verified) and `/usr/local/bin/setup-dotfiles`:
